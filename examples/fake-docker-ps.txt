@@ -1,0 +1,9 @@
+# Invented `docker compose ps` output for examples/README.md.
+# Not from a real host. Image tags are placeholders.
+
+NAME               IMAGE                            COMMAND   SERVICE    CREATED       STATUS                      PORTS
+media-plex-1       plexinc/pms-docker:example       "/init"   plex       2 weeks ago   Exited (137) 2 minutes ago
+media-radarr-1     linuxserver/radarr:example       "/init"   radarr     2 weeks ago   Up 3 days (healthy)         7878/tcp
+media-sonarr-1     linuxserver/sonarr:example       "/init"   sonarr     2 weeks ago   Up 3 days (healthy)         8989/tcp
+media-prowlarr-1   linuxserver/prowlarr:example     "/init"   prowlarr   2 weeks ago   Up 3 days (healthy)         9696/tcp
+media-sabnzbd-1    linuxserver/sabnzbd:example      "/init"   sabnzbd    2 weeks ago   Up 3 days (healthy)         8080/tcp

@@ -1,0 +1,14 @@
+# Local secrets. Never commit these.
+.env
+.env.*
+*.pem
+*.key
+id_rsa
+id_ed25519
+secrets/
+
+# OS junk
+.DS_Store
+
+# If a later MCP server is implemented in Node
+node_modules/
