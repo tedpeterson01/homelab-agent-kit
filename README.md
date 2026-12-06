@@ -1,6 +1,14 @@
 # homelab-agent-kit
 
-A secret-free toolkit for running an AI agent against a home lab. It is aimed at someone with a Synology NAS, Tailscale (or a similar overlay), and a media stack (Plex, Radarr, Sonarr, Prowlarr, and SABnzbd) who wants the agent to check health and restart that stack safely.
+Secret-free toolkit for an AI agent on a home lab: a read-only health check for a Plex and arr stack, with no credentials in git.
+
+```bash
+python3 mcp/media_stack_status.py --input examples/fake-docker-ps.txt
+```
+
+Python 3.11 or newer, no packages and no network. The file is invented `docker compose ps` output. The JSON `summary` is `unhealthy` because `plex` exited.
+
+It is aimed at someone with a Synology NAS, Tailscale (or a similar overlay), and a media stack (Plex, Radarr, Sonarr, Prowlarr, and SABnzbd) who wants the agent to check health and restart that stack safely.
 
 Grok Bot and Cursor agents are the expected clients. Any agent that can read instructions and call a short list of tools can follow the same patterns.
 
