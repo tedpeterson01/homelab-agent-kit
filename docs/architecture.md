@@ -34,22 +34,22 @@ Some checks only mean something from the home connection:
 
 Run those from a machine at home, or from a node that egresses through the home connection on purpose. A failure from the cloud VM is often just the datacenter address. Do not record the home public address in the repo or in an issue. Call it "the residential egress."
 
-Browsing from the agent is off unless a specific check needs it. Status and restarts do not.
+Browsing from the agent is off unless a specific check needs it. Status checks do not need a browser. When a site only behaves on a residential address, the pattern that held up is a browser container on the home network. See [lessons-learned.md](lessons-learned.md).
 
 ## Request flow
 
 ```
 you, in chat
   -> agent
-       -> skill: check health | restart one service | why is playback down
-            -> read-only tools: status, list containers, disk free
-            -> optional local script: safe-compose-ps, wait-for-port
+       -> skill: check the media stack
+            -> tool: media_stack_status (read-only, no arguments)
+            -> script: safe-compose-ps.sh (local docker, ssh, or a demo file)
        -> short reply: what failed, what changed, what to do next
   -> NAS, one Compose project
        source of truth; the agent does not keep a second inventory
 ```
 
-For any action that changes state:
+The shipped tool stops after the read. For a later action that changes state:
 
 1. Read status. Note which project and which service look wrong.
 2. If the skill is read-only, report and stop.

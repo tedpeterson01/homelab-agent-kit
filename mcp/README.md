@@ -1,50 +1,120 @@
-# MCP tools (stub)
+# MCP
 
-Planned [Model Context Protocol](https://modelcontextprotocol.io) tools. This folder has no server. A later change can add one. Until then, follow the same contracts by hand (SSH plus the scripts in [../scripts/README.md](../scripts/README.md)), or refuse the action.
+One read-only tool, `media_stack_status`. It reports whether a Docker Compose media stack looks healthy. It does not restart, stop, or modify containers.
 
-The tools are read-oriented. Restart is not an MCP tool in this cut. It belongs to a skill a person invokes, and it can use a separate credential.
+The server is [server.py](server.py). The same check without MCP is [media_stack_status.py](media_stack_status.py). Both call [../scripts/safe-compose-ps.sh](../scripts/safe-compose-ps.sh) for a live Docker or SSH read. Parsing lives in [statuslib.py](statuslib.py).
 
-## Authentication
+No third-party packages. [requirements.txt](requirements.txt) is empty on purpose. [pyproject.toml](pyproject.toml) pins the runtime at Python 3.11 or newer.
 
-When a server exists, it reads credentials from the environment of the process that starts it. No command-line flags. No config file checked into the repo.
+## Install
 
-| Variable | Used by | Scope |
-| --- | --- | --- |
-| `NAS_HOST` | all | where to connect |
-| `NAS_SSH_PORT` | all | shell port |
-| `NAS_SSH_USER` | all | dedicated user |
-| `NAS_SSH_KEY_PATH` | all | key file on the agent host |
-| `MEDIA_COMPOSE_DIR` | `list_containers` | one project directory |
-| `DISK_PATHS` | `disk_free` | colon-separated volume paths |
+Python 3.11+ on the machine that runs the agent. Nothing to pip install.
 
-If a required variable is missing, the tool errors and names the variable. It does not ask the chat for a password.
+```bash
+python3 --version
+```
 
-## `status`
+Run the commands below from the repo root.
 
-Input: none.
+## Offline demo
 
-Output: `reachable` (bool), `compose_project` (the project from the environment, not a discovered one), `backup_last_ok` (bool or `unknown`), `note` (one line).
+Invented `docker compose ps` output. No Docker, no SSH.
 
-No log bodies. No environment dumps.
+```bash
+python3 mcp/media_stack_status.py --input examples/fake-docker-ps.txt
+```
 
-## `list_containers`
+A pipe is parsed instead of contacting Docker, even if the SSH variables are set:
 
-Input: none. The project comes from `MEDIA_COMPOSE_DIR`.
+```bash
+python3 mcp/media_stack_status.py < examples/fake-docker-ps.txt
+```
 
-Output: one entry per service, with `name`, `state` (`running`, `exited`, `unhealthy`, or `unknown`), and `status` (the short Compose status text).
+`summary` is `unhealthy`. `plex` is `exited`. The other services are `healthy`.
 
-Do not return mounts, labels, or image references that point at a private registry. Those leak paths and names.
+## Point it at a real stack
 
-## `disk_free`
+Set these in the environment of the process. Do not commit them, and do not put them on the command line.
 
-Input: none. Paths come from `DISK_PATHS`.
+| Variable | When |
+| --- | --- |
+| `MEDIA_COMPOSE_DIR` | Absolute path of the one Compose project. Required for a live check. |
+| `NAS_HOST` | Leave unset to use local `docker`. Set it to check the NAS over SSH. |
+| `NAS_SSH_PORT` | Required with `NAS_HOST`. The shell port. On DSM, 22 is often SFTP-only. |
+| `NAS_SSH_USER` | Required with `NAS_HOST`. A dedicated user, not the DSM admin. |
+| `NAS_SSH_KEY_PATH` | Required with `NAS_HOST`. Private key file on the agent host. |
+| `COMPOSE_PS_FILE` | Skip Docker and SSH and parse this file. Demo and tests. |
 
-Output: for each path, `path`, `free_bytes`, and `used_percent`.
+Local Docker Compose v2:
 
-If `DISK_PATHS` is empty, fail. Do not default to `/`.
+```bash
+export MEDIA_COMPOSE_DIR=/absolute/path/to/the/compose/project
+python3 mcp/media_stack_status.py
+```
 
-## Out of scope for this folder
+Over SSH, the script runs `docker compose ps --format json` in that directory and nothing else. `BatchMode`, `IdentitiesOnly`, and `StrictHostKeyChecking` are on, and `~/.ssh/config` is not read, so a `RemoteCommand` or forwarding entry there cannot change the check. SSH once by hand from the same user so the host key is in `known_hosts`. Placeholders below are not a real lab:
 
-- Write tools.
-- A tool that returns file contents, `docker inspect`, or process environment.
-- A tool that takes a free-form shell command.
+```bash
+export NAS_HOST=nas.example
+export NAS_SSH_PORT=2222
+export NAS_SSH_USER=agent
+export NAS_SSH_KEY_PATH=/path/to/key
+export MEDIA_COMPOSE_DIR=/absolute/path/to/the/compose/project
+python3 mcp/media_stack_status.py
+```
+
+`2222` and `agent` are examples of the shape, not values to copy. One lab's shell really was on 2222, for one dedicated user. See [../docs/lessons-learned.md](../docs/lessons-learned.md).
+
+If a required variable is missing, the command exits 1 and names the variable. It does not ask chat for a password.
+
+## Wire the MCP tool
+
+Stdio server. Set the same variables on the server process, not in a file you commit.
+
+```json
+{
+  "mcpServers": {
+    "homelab-agent-kit": {
+      "command": "python3",
+      "args": ["mcp/server.py"],
+      "env": {
+        "MEDIA_COMPOSE_DIR": "/absolute/path/to/the/compose/project"
+      }
+    }
+  }
+}
+```
+
+Add `NAS_HOST`, `NAS_SSH_PORT`, `NAS_SSH_USER`, and `NAS_SSH_KEY_PATH` to that `env` object only on the machine that runs the agent. For an offline server demo, set `COMPOSE_PS_FILE` to the absolute path of `examples/fake-docker-ps.txt` and leave the SSH variables unset.
+
+The tool name is `media_stack_status`. It takes no arguments. A client that sends arguments gets an error, so a prompt cannot redirect the check at another host.
+
+## Report
+
+```json
+{
+  "ok": true,
+  "summary": "unhealthy",
+  "source": "file",
+  "counts": {"healthy": 4, "unhealthy": 0, "exited": 1},
+  "services": [
+    {
+      "service": "plex",
+      "container": "media-plex-1",
+      "state": "exited",
+      "health": "exited",
+      "status": "Exited (137) 2 minutes ago"
+    }
+  ]
+}
+```
+
+`source` is `file`, `local`, or `ssh`. `health` is `healthy`, `unhealthy`, or `exited`. `summary` is `unhealthy` when any service is not `healthy`, and when the project lists no services.
+
+`ok` means the check ran. An exited container is still `"ok": true` with `"summary": "unhealthy"`. A connection or parse failure is a non-zero exit (CLI) or `isError` (MCP), not a healthy report.
+
+The report leaves out mounts, labels, image names, ports, and the host. Do not follow it with `docker inspect`.
+
+## Not in this server
+
+Disk free, backup status, and any restart tool. Those were sketched earlier and are not implemented. The skill that matches this tool is [../skills/check-media-stack.md](../skills/check-media-stack.md).

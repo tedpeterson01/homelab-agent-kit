@@ -12,3 +12,7 @@ secrets/
 
 # If a later MCP server is implemented in Node
 node_modules/
+
+# Python
+__pycache__/
+*.py[cod]

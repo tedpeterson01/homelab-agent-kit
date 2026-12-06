@@ -1,0 +1,6 @@
+[project]
+name = "homelab-agent-kit-mcp"
+version = "0.1.0"
+description = "Read-only Docker Compose media stack status for homelab-agent-kit"
+requires-python = ">=3.11"
+dependencies = []

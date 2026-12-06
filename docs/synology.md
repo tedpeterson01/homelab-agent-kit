@@ -18,6 +18,8 @@ Before you automate anything:
 
 "Shell request failed" on a port that accepts the key means you are on the SFTP listener. Change `NAS_SSH_PORT`. Do not fix that by opening a root shell on 22.
 
+On one DSM box, port 22 was SFTP-only and the shell for a dedicated user was on port 2222. Agents kept failing until that was written down. The write-up is in [lessons-learned.md](lessons-learned.md). Do not put your own port or username in this file.
+
 ## Docker memory limits
 
 Container Manager will start a stack whose limits add up to more than the NAS has, and the kernel will then kill Plex or the download client under load.

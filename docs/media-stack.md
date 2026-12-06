@@ -1,6 +1,6 @@
 # Media stack
 
-Treat Plex, Radarr, Sonarr, Prowlarr, and SABnzbd as one Compose-shaped unit: one project directory, one network, shared volumes for downloads and for the library. The agent restarts services inside that project. It does not manage a second, unnamed set of containers.
+Treat Plex, Radarr, Sonarr, Prowlarr, and SABnzbd as one Compose-shaped unit: one project directory, one network, shared volumes for downloads and for the library. The read-only check for that project is `media_stack_status` ([../mcp/README.md](../mcp/README.md)). It does not restart services. A restart, when one exists later, stays inside this project and not a second, unnamed set of containers.
 
 Names below are roles. Your Compose service names can differ. Point `MEDIA_COMPOSE_DIR` at the project and map roles there, rather than editing these docs to insert a hostname.
 

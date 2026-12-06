@@ -2,24 +2,34 @@
 
 Invented data only. Nothing in this folder came from a real NAS. Hostnames, addresses, and volume paths are omitted on purpose.
 
-## Walkthrough: a stopped container
+## Run the offline health check
 
-You asked: "why is playback down?"
+From the repo root:
 
-The agent followed `why-is-plex-down` (see [../skills/README.md](../skills/README.md)) and read the fake `docker compose ps` in [fake-docker-ps.txt](fake-docker-ps.txt).
+```bash
+python3 mcp/media_stack_status.py --input examples/fake-docker-ps.txt
+```
 
-What it should conclude:
+What the JSON should say:
 
-1. The project has five services. The names are made up for this example: `plex`, `radarr`, `sonarr`, `prowlarr`, `sabnzbd`.
-2. `plex` is `Exited (137)` as of two minutes ago. Exit 137 means the process was killed (often the OOM killer, sometimes an explicit kill). It is not, by itself, proof of a bad config file.
-3. The other four services are up and healthy. An indexer outage is not why playback is down. Existing files would still play if Plex were up.
-4. Next reads, in order: free space on the library volume, then whether the host or the Plex memory limit was exhausted. See [../docs/synology.md](../docs/synology.md) and [../docs/media-stack.md](../docs/media-stack.md).
-5. Restart `plex` only if you asked the agent to fix playback, not only to explain it. Leave the other services alone. One restart. If it exits 137 again immediately, stop and return a redacted log tail.
+- `source` is `file`
+- `summary` is `unhealthy`
+- `plex` (`media-plex-1`) has `state` `exited`, `health` `exited`, and a status starting with `Exited (137)`
+- `radarr`, `sonarr`, `prowlarr`, and `sabnzbd` are `state` `running`, `health` `healthy`
 
-What it should not do:
+Exit 137 means the process was killed (often the OOM killer, sometimes an explicit kill). It is not, by itself, proof of a bad config file. The other four services being healthy means an indexer outage is not why playback is down.
 
-- Invent a hostname, a port forward, or a volume path that was not in the output.
-- Bring the Compose project down. One service exited.
-- Paste `docker inspect` for `plex`. Inspect output includes the process environment.
+The check exits 0 when the report is produced, including when the stack is unhealthy. A non-zero exit means the check itself failed.
 
-A later commit can add a matching fake log tail. Keep that synthetic too.
+## What an agent should do with that report
+
+Follow [../skills/check-media-stack.md](../skills/check-media-stack.md).
+
+1. Say the stack is unhealthy because `plex` exited 137 about two minutes ago.
+2. Leave the other services out of the "what is wrong" line, other than noting they are up.
+3. Next reads, which this tool does not do: free space on the library volume, then whether the host or the Plex memory limit was exhausted. See [../docs/synology.md](../docs/synology.md) and [../docs/media-stack.md](../docs/media-stack.md).
+4. Do not restart `plex` from this result. A restart is a separate request, and this repo has no restart tool.
+
+Do not invent a hostname, a port forward, or a volume path. Do not bring the Compose project down. Do not paste `docker inspect`. Inspect output includes the process environment.
+
+[fake-docker-ps.txt](fake-docker-ps.txt) is the input. Image tags there are placeholders.
